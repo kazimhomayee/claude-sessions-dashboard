@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Claude Sessions</title>
+<style>
+:root{
+  color-scheme:light;
+  --page:#f5f6f8;--surface:#fff;--surface-2:#f0f1f4;--border:#e3e5ea;
+  --text:#191919;--text-2:#666;--series-1:#257de0;--series-1-soft:#257de01f;--grid:#e9eaee;
+  --good:#008a17;--shadow:0 1px 2px #0000000a,0 2px 8px #0000000a;
+}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme=light])){
+  color-scheme:dark;--page:#101114;--surface:#191919;--surface-2:#232427;--border:#2e3035;
+  --text:#efefef;--text-2:#9c9c9c;--series-1:#338ced;--series-1-soft:#338ced2e;--grid:#2a2b2f;--good:#0aac23;--shadow:none}}
+:root[data-theme=dark]{
+  color-scheme:dark;--page:#101114;--surface:#191919;--surface-2:#232427;--border:#2e3035;
+  --text:#efefef;--text-2:#9c9c9c;--series-1:#338ced;--series-1-soft:#338ced2e;--grid:#2a2b2f;--good:#0aac23;--shadow:none}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1240px;margin:0 auto;padding:28px 24px 60px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px}
+h1{font-size:22px;margin:0;letter-spacing:-.01em}
+.sub{color:var(--text-2);font-size:13px;margin-top:2px}
+.live{display:inline-flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--good)}
+button{font:inherit;color:inherit;cursor:pointer}
+.icon-btn{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:7px 10px}
+.icon-btn:hover{background:var(--surface-2)}
+:focus-visible{outline:2px solid var(--series-1);outline-offset:2px}
+
+.top{display:grid;grid-template-columns:repeat(4,1fr) ;gap:14px;margin-bottom:14px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow)}
+.stat{padding:16px 18px}
+.stat .l{color:var(--text-2);font-size:12px}
+.stat .v{font-size:30px;font-weight:650;letter-spacing:-.02em;margin-top:2px;font-variant-numeric:tabular-nums}
+.stat .d{color:var(--text-2);font-size:12px;margin-top:2px}
+.chart{padding:16px 18px;margin-bottom:22px}
+.chart h2{font-size:13px;margin:0 0 2px}
+.chart .sub{margin-bottom:24px}
+svg{display:block;width:100%;height:120px;overflow:visible}
+.tip{position:fixed;pointer-events:none;background:var(--text);color:var(--surface);padding:5px 9px;border-radius:6px;font-size:12px;opacity:0;transition:opacity .1s;z-index:9}
+
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;position:sticky;top:0;background:var(--page);padding:8px 0;z-index:5}
+.toolbar input,.toolbar select{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:9px 12px;font:inherit}
+.toolbar input{flex:1;min-width:240px}
+.hint{color:var(--text-2);font-size:12px;align-self:center}
+kbd{border:1px solid var(--border);border-bottom-width:2px;border-radius:4px;padding:0 5px;font:11px ui-monospace,monospace}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:14px}
+.s{padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.s:hover{border-color:var(--series-1)}
+.s .title{font-size:15px;font-weight:620;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.s .ctx{color:var(--text-2);font-size:12.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.9em}
+.meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center;color:var(--text-2);font-size:12px}
+.chip{background:var(--surface-2);border-radius:999px;padding:2px 9px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.id{display:flex;align-items:center;gap:8px;background:var(--surface-2);border-radius:8px;padding:7px 10px}
+.id code{font:12px ui-monospace,monospace;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.actions{display:flex;gap:8px;margin-top:auto}
+.btn{flex:1;border:1px solid var(--border);background:var(--surface);border-radius:8px;padding:8px 10px;font-weight:550;font-size:13px;transition:background .1s}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--series-1);border-color:var(--series-1);color:#fff}
+.btn.primary:hover{filter:brightness(1.08);background:var(--series-1)}
+.btn.ok{background:var(--good);border-color:var(--good);color:#fff}
+.empty{text-align:center;color:var(--text-2);padding:60px 0}
+@media(max-width:860px){.top{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Claude sessions</h1>
+      <div class="sub live"><span class="dot"></span>Live · refreshes every 10s · <span id="upd"></span></div>
+    </div>
+    <button class="icon-btn" id="theme" aria-label="Toggle dark mode" title="Toggle dark mode">◐ Theme</button>
+  </header>
+
+  <section class="top" aria-label="Summary">
+    <div class="card stat"><div class="l">Total sessions</div><div class="v" id="s-total">–</div><div class="d" id="s-total-d"></div></div>
+    <div class="card stat"><div class="l">Active today</div><div class="v" id="s-today">–</div><div class="d">touched in the last 24h</div></div>
+    <div class="card stat"><div class="l">This week</div><div class="v" id="s-week">–</div><div class="d">touched in the last 7 days</div></div>
+    <div class="card stat"><div class="l">Projects</div><div class="v" id="s-proj">–</div><div class="d" id="s-proj-d"></div></div>
+  </section>
+
+  <section class="card chart" aria-label="Sessions started per day">
+    <h2>Sessions started per day</h2>
+    <div class="sub">Last 14 days · hover a bar for the count</div>
+    <svg id="chart" role="img" aria-label="Bar chart of sessions started per day over the last 14 days"></svg>
+  </section>
+
+  <div class="toolbar">
+    <input id="q" type="search" placeholder="Search title, context, project or session ID…" aria-label="Search sessions">
+    <select id="proj" aria-label="Filter by project"><option value="">All projects</option></select>
+    <select id="sort" aria-label="Sort"><option value="modified">Recently active</option><option value="started">Recently started</option><option value="messages">Most messages</option></select>
+    <span class="hint">Press <kbd>/</kbd> to search</span>
+  </div>
+
+  <div class="grid" id="grid"></div>
+</div>
+<div class="tip" id="tip"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+let all=[];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const projName=s=>(s.cwd||s.project).split('/').filter(Boolean).pop()||s.project;
+const DAY=86400;
+function ago(t){const s=Date.now()/1000-t;
+  if(s<60)return'just now';if(s<3600)return Math.floor(s/60)+'m ago';
+  if(s<DAY)return Math.floor(s/3600)+'h ago';if(s<DAY*30)return Math.floor(s/DAY)+'d ago';
+  return new Date(t*1000).toLocaleDateString()}
+
+function stats(){
+  const now=Date.now()/1000, projs=new Map();
+  all.forEach(s=>projs.set(projName(s),(projs.get(projName(s))||0)+1));
+  $('s-total').textContent=all.length;
+  $('s-total-d').textContent=all.reduce((a,s)=>a+s.messages,0).toLocaleString()+' messages overall';
+  $('s-today').textContent=all.filter(s=>now-s.modified<DAY).length;
+  $('s-week').textContent=all.filter(s=>now-s.modified<7*DAY).length;
+  $('s-proj').textContent=projs.size;
+  const top=[...projs].sort((a,b)=>b[1]-a[1])[0];
+  $('s-proj-d').textContent=top?'most: '+top[0]+' ('+top[1]+')':'';
+  const sel=$('proj'),cur=sel.value;
+  sel.innerHTML='<option value="">All projects</option>'+[...projs.keys()].sort().map(p=>`<option>${esc(p)}</option>`).join('');
+  sel.value=cur;
+}
+
+function chart(){
+  const days=[],today=new Date();today.setHours(0,0,0,0);
+  for(let i=13;i>=0;i--){const d=new Date(today);d.setDate(d.getDate()-i);days.push({d,n:0})}
+  all.forEach(s=>{const d=new Date(s.started*1000);d.setHours(0,0,0,0);
+    const h=days.find(x=>x.d.getTime()===d.getTime());if(h)h.n++});
+  const W=1000,H=120,pb=20,max=Math.max(1,...days.map(x=>x.n)),bw=W/14,w=Math.min(34,bw-10);
+  let g='';
+  [0,.5,1].forEach(f=>{const y=(H-pb)*(1-f);g+=`<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="var(--grid)"/>`});
+  days.forEach((x,i)=>{
+    const h=Math.max(x.n?3:0,(H-pb)*x.n/max),cx=i*bw+bw/2,y=H-pb-h;
+    const lab=x.d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
+    g+=`<rect x="${cx-bw/2}" y="0" width="${bw}" height="${H}" fill="transparent" data-t="${lab}: ${x.n} session${x.n==1?'':'s'}" class="hit"/>`;
+    if(x.n)g+=`<path d="M${cx-w/2},${H-pb}V${y+4}a4 4 0 0 1 4-4h${w-8}a4 4 0 0 1 4 4V${H-pb}Z" fill="var(--series-1)" pointer-events="none"/>`;
+    if(i%2===1||i===13)g+=`<text x="${cx}" y="${H-4}" text-anchor="middle" font-size="11" fill="var(--text-2)">${x.d.getDate()}/${x.d.getMonth()+1}</text>`;
+  });
+  g+=`<text x="0" y="-4" font-size="11" fill="var(--text-2)">${max}</text>`;
+  const svg=$('chart');svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('preserveAspectRatio','none');svg.innerHTML=g;
+}
+const tip=$('tip');
+$('chart').addEventListener('mousemove',e=>{const t=e.target.dataset?.t;
+  if(!t){tip.style.opacity=0;return}tip.textContent=t;tip.style.opacity=1;
+  tip.style.left=(e.clientX+12)+'px';tip.style.top=(e.clientY-34)+'px'});
+$('chart').addEventListener('mouseleave',()=>tip.style.opacity=0);
+
+function cards(){
+  const q=$('q').value.toLowerCase(),p=$('proj').value,k=$('sort').value;
+  const r=all.filter(s=>(!p||projName(s)===p)&&(s.title+' '+s.context+' '+s.cwd+' '+s.id).toLowerCase().includes(q))
+            .sort((a,b)=>b[k]-a[k]);
+  $('grid').innerHTML=r.length?r.map(s=>`<article class="card s">
+    <div class="title" title="${esc(s.title)}">${esc(s.title)}</div>
+    <div class="ctx">${esc(s.context)||'<i>No prompt text</i>'}</div>
+    <div class="meta"><span class="chip" title="${esc(s.cwd||s.project)}">📁 ${esc(projName(s))}</span>
+      <span>${s.messages} msgs</span>·<span title="${new Date(s.modified*1000).toLocaleString()}">${ago(s.modified)}</span></div>
+    <div class="id"><code title="${s.id}">${s.id}</code></div>
+    <div class="actions">
+      <button class="btn primary" data-c="claude --resume ${s.id}">Copy resume cmd</button>
+      <button class="btn" data-c="${s.id}">Copy ID</button>
+    </div></article>`).join(''):'<div class="empty">No sessions match your filters.</div>';
+}
+
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-c]');if(!b)return;
+  try{await navigator.clipboard.writeText(b.dataset.c)}catch{
+    const t=document.createElement('textarea');t.value=b.dataset.c;document.body.append(t);t.select();document.execCommand('copy');t.remove()}
+  const o=b.textContent,c=b.className;b.textContent='Copied ✓';b.className='btn ok';
+  setTimeout(()=>{b.textContent=o;b.className=c},1000)});
+['q','proj','sort'].forEach(i=>$(i).addEventListener('input',cards));
+document.addEventListener('keydown',e=>{if(e.key==='/'&&document.activeElement!==$('q')){e.preventDefault();$('q').focus()}});
+$('theme').onclick=()=>{const r=document.documentElement,dark=getComputedStyle(r).colorScheme==='dark';
+  r.dataset.theme=dark?'light':'dark';localStorage.theme=r.dataset.theme};
+if(localStorage.theme)document.documentElement.dataset.theme=localStorage.theme;
+
+async function load(){
+  try{all=await (await fetch('/api/sessions')).json();
+    stats();chart();cards();$('upd').textContent='updated '+new Date().toLocaleTimeString()}catch{}}
+load();setInterval(()=>{if(document.activeElement.tagName!=='INPUT')load()},10000);
+</script>
+</body>
+</html>

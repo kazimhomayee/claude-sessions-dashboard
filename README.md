@@ -2,6 +2,7 @@
 
 A tiny, dependency-free dashboard that lists all your [Claude Code](https://claude.com/claude-code) sessions with their **session ID**, **title** and **last prompt**, so you never have to remember a session ID to `claude --resume` it.
 
+- Dashboard UI: stat tiles (total, active today, this week, projects), a 14-day "sessions started" chart, session cards, project filter, sorting, dark mode
 - Title: your `/rename` title, else Claude's auto-generated title, else the first message
 - One-click **copy ID** and **copy resume command**
 - Live search over title, context, project and ID; auto-refreshes every 10s
