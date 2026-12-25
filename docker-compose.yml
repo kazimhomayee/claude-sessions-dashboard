@@ -1,0 +1,9 @@
+services:
+  claude-sessions:
+    build: .
+    container_name: claude-sessions-dashboard
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8765:8765"  # localhost only: session contents are private
+    volumes:
+      - ${HOME}/.claude/projects:/data/projects:ro

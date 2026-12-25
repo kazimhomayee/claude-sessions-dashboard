@@ -1,0 +1,17 @@
+# Optional: serve at http://claude.sessions through an existing Traefik v3 proxy.
+# Usage: docker compose -f docker-compose.yml -f docker-compose.traefik.yml up -d
+# Adjust the network name and hostname to match your setup, and add
+# `127.0.0.1 claude.sessions` to /etc/hosts.
+services:
+  claude-sessions:
+    networks: [dev_proxy]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=dev_proxy
+      - traefik.http.routers.claude-sessions.rule=Host(`claude.sessions`)
+      - traefik.http.routers.claude-sessions.entrypoints=http
+      - traefik.http.services.claude-sessions.loadbalancer.server.port=8765
+
+networks:
+  dev_proxy:
+    external: true
